@@ -187,6 +187,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
 function ask(title,text,okTxt='Διαγραφή'){return new Promise(ok=>{const d=$('dlg');d.innerHTML=`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="actions"><button class="btn2" id="dNo">Άκυρο</button><button class="btn" style="background:var(--danger)" id="dYes">${esc(okTxt)}</button></div>`;d.showModal();$('dNo').onclick=()=>{d.close();ok(false)};$('dYes').onclick=()=>{d.close();ok(true)}})}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Αντιγράφηκε')}catch{toast('Δεν έγινε αντιγραφή')}}
 const typeName={note:'Σημείωση',pass:'Κωδικός',photo:'Φωτογραφίες'};
+const fmtR=v=>new Date(v).toLocaleString('el-GR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const fmt=t=>new Date(t).toLocaleDateString('el-GR',{day:'numeric',month:'short',year:'numeric'});
 
 /* ---------- Δρομολόγηση ---------- */
@@ -216,8 +217,9 @@ function viewHome(){
       $('res').innerHTML=hits.length?`<div class="list">${hits.map(rowHTML).join('')}</div>`:'<div class="empty">Δεν βρέθηκε τίποτα.</div>';
       bindRows();
     }else{
-      $('res').innerHTML=ts.length?`<div class="grid">${ts.map(t=>`<button class="topic" style="--c:${esc(t.color)}" data-t="${esc(t.id)}"><b>${esc(t.name)}</b><small>${cnt(t.id)} ${cnt(t.id)===1?'στοιχείο':'στοιχεία'}</small></button>`).join('')}</div>`:'<div class="empty">Δεν έχεις θέματα ακόμα. Πάτα + για να φτιάξεις το πρώτο.</div>';
-      for(const e of document.querySelectorAll('[data-t]'))e.onclick=()=>location.hash='#t/'+e.dataset.t;
+      const rems=items.filter(i=>i.remind).sort((a,b)=>a.remind.localeCompare(b.remind));
+      $('res').innerHTML=(rems.length?`<h2 style="font-size:17px;margin:0 0 8px">⏰ Υπενθυμίσεις</h2><div class="list" style="margin-bottom:20px">${rems.map(rowHTML).join('')}</div><h2 style="font-size:17px;margin:0 0 8px">Θέματα</h2>`:'')+(ts.length?`<div class="grid">${ts.map(t=>`<button class="topic" style="--c:${esc(t.color)}" data-t="${esc(t.id)}"><b>${esc(t.name)}</b><small>${cnt(t.id)} ${cnt(t.id)===1?'στοιχείο':'στοιχεία'}</small></button>`).join('')}</div>`:'<div class="empty">Δεν έχεις θέματα ακόμα. Πάτα + για να φτιάξεις το πρώτο.</div>');
+      for(const e of document.querySelectorAll('[data-t]'))e.onclick=()=>location.hash='#t/'+e.dataset.t;bindRows();
     }
   };
   $('q').oninput=e=>{q=e.target.value;draw()};draw();
@@ -241,7 +243,8 @@ function topicDlg(t){
 function rowHTML(i){
   const ic=i.type==='photo'&&i.photos?.length?`<span class="ic" data-th="${esc(i.photos[0])}"></span>`:`<span class="ic">${i.type==='pass'?'🔑':i.type==='photo'?'🖼':'✎'}</span>`;
   const sub=i.type==='pass'?(i.user||i.url||'Κωδικός'):i.type==='photo'?`${i.photos?.length||0} φωτογραφίες`:(i.text||'').slice(0,80);
-  return `<button class="row" data-i="${esc(i.id)}">${ic}<div><b>${esc(i.title||'Χωρίς τίτλο')}</b><small>${esc(sub)}</small></div></button>`;
+  const rm=i.remind?`<small style="color:${new Date(i.remind)<=new Date()?'var(--danger)':'var(--pri)'}">⏰ ${esc(fmtR(i.remind))}</small>`:'';
+  return `<button class="row" data-i="${esc(i.id)}">${ic}<div><b>${esc(i.title||'Χωρίς τίτλο')}</b><small>${esc(sub)}</small>${rm}</div></button>`;
 }
 function bindRows(){
   for(const e of document.querySelectorAll('[data-i]'))e.onclick=()=>location.hash='#i/'+e.dataset.i;
@@ -280,6 +283,8 @@ function viewItem(id){
   if(it.type==='photo')h+=`<label>Φωτογραφίες</label><div class="photos" id="phs"></div>`;
   h+=`<label for="f_text">${it.type==='note'?'Κείμενο':'Σημειώσεις'}</label><textarea id="f_text">${esc(it.text)}</textarea>
     <label for="f_topic">Θέμα</label><select id="f_topic">${opts}</select>
+    <label for="f_rem">Υπενθύμιση (ημερομηνία και ώρα)</label><div class="pw"><input id="f_rem" type="datetime-local" value="${esc(it.remind||'')}"><button type="button" class="btn2" id="remClr" aria-label="Χωρίς υπενθύμιση">✕</button></div>
+    <button type="button" class="btn2" id="calB" style="margin-top:8px">📅 Να με ειδοποιήσει το κινητό (Google Ημερολόγιο)</button>
     ${isNew?'':`<p style="color:var(--mute);font-size:14px">Τελευταία αλλαγή: ${fmt(it.updated)}</p>`}
     <div class="actions">${isNew?'':'<button type="button" class="btn2 del" id="idel">Διαγραφή</button>'}<span style="flex:1"></span><button type="button" class="btn2" id="ino">Άκυρο</button><button class="btn">Αποθήκευση</button></div></form>`;
   $('main').innerHTML=h;
@@ -299,10 +304,16 @@ function viewItem(id){
     for(const f of fs){try{const bytes=await shrink(f);const pid=uid();pending.push({id:pid,bytes,url:URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}))});photos.push(pid)}catch{toast('Μία φωτογραφία δεν διαβάστηκε')}}
     drawPh()};
   drawPh();
+  $('remClr').onclick=()=>{$('f_rem').value=''};
+  $('calB').onclick=()=>{const v=$('f_rem').value;if(!v){toast('Βάλε πρώτα ημερομηνία και ώρα');$('f_rem').focus();return}
+    const d0=new Date(v),d1=new Date(d0.getTime()+30*60000),f=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}00`;
+    const t=$('f_title').value.trim()||'Σημείωση';
+    const u='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Υπενθύμιση: '+t)+'&dates='+f(d0)+'/'+f(d1)+'&details='+encodeURIComponent('Από το Σημειωματάριο')+'&ctz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()};
   $('ino').onclick=back;
   if(!isNew)$('idel').onclick=async()=>{if(!await ask('Διαγραφή',`Να διαγραφεί το «${it.title||'Χωρίς τίτλο'}»;`))return;await removeItem(it);back()};
   $('itf').onsubmit=async e=>{e.preventDefault();
-    it.title=$('f_title').value.trim();it.text=$('f_text').value;it.topicId=$('f_topic').value;
+    it.title=$('f_title').value.trim();it.text=$('f_text').value;it.topicId=$('f_topic').value;it.remind=$('f_rem').value;
     if(it.type==='pass'){it.user=$('f_user').value;it.pass=$('f_pass').value;it.url=$('f_url').value.trim()}
     for(const p of pending)if(photos.includes(p.id)){await savePhoto(p.id,p.bytes);thumbs.set(p.id,p.url)}
     for(const old of it.photos||[])if(!photos.includes(old))await del('ph',old);
@@ -321,7 +332,7 @@ $('viewerX').onclick=()=>$('viewer').classList.add('hide');
 
 /* ---------- Μενού: αντίγραφο ασφαλείας, κωδικός, κλείδωμα ---------- */
 $('menuB').onclick=()=>{const d=$('dlg');
-  d.innerHTML=`<h2>Μενού</h2><div class="menu"><button id="mLock">🔒 Κλείδωμα τώρα</button><button id="mExp">⬇ Αντίγραφο ασφαλείας (λήψη αρχείου)</button><button id="mImp">⬆ Επαναφορά από αντίγραφο</button><button id="mPw">🔑 Αλλαγή κύριου κωδικού</button><button id="mUpd">🔄 Ενημέρωση εφαρμογής</button><button class="btn2" id="mNo">Κλείσιμο</button></div><p style="color:var(--mute);font-size:14px">Όλα αποθηκεύονται κρυπτογραφημένα μόνο σε αυτή τη συσκευή. Κάνε συχνά αντίγραφο ασφαλείας.<br>Έκδοση 4</p>`;
+  d.innerHTML=`<h2>Μενού</h2><div class="menu"><button id="mLock">🔒 Κλείδωμα τώρα</button><button id="mExp">⬇ Αντίγραφο ασφαλείας (λήψη αρχείου)</button><button id="mImp">⬆ Επαναφορά από αντίγραφο</button><button id="mPw">🔑 Αλλαγή κύριου κωδικού</button><button id="mUpd">🔄 Ενημέρωση εφαρμογής</button><button class="btn2" id="mNo">Κλείσιμο</button></div><p style="color:var(--mute);font-size:14px">Όλα αποθηκεύονται κρυπτογραφημένα μόνο σε αυτή τη συσκευή. Κάνε συχνά αντίγραφο ασφαλείας.<br>Έκδοση 5</p>`;
   d.showModal();$('mNo').onclick=()=>d.close();$('mLock').onclick=()=>{d.close();lock()};
   $('mExp').onclick=async()=>{d.close();await exportAll()};
   $('mImp').onclick=()=>{d.close();$('impIn').click()};
