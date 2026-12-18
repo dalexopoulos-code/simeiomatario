@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Σημειωματάριο</title>
+<meta name="theme-color" content="#0f3d3e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Σημειωματάριο">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0d1716);--card:light-dark(#fff,#16211f);--ink:light-dark(#14201f,#e9efec);--mute:light-dark(#5d6b68,#9aaba7);--line:light-dark(#e2ddd2,#24322f);--pri:#0f3d3e;--acc:#f2a541;--danger:#c4402f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:0 16px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,textarea,select{width:100%;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+textarea{min-height:120px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+.hide{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;gap:8px;align-items:center}
+header h1{flex:1;margin:0;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{color:#fff;padding:0 12px;font-size:15px}
+main{max-width:760px;margin:0 auto;padding:16px 16px calc(100px + env(safe-area-inset-bottom))}
+.btn{background:var(--pri);color:#fff;font-weight:600}
+.btn2{background:var(--card);border:1px solid var(--line)}
+.del{color:var(--danger)}
+.fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:30px;background:var(--acc);color:#14201f;font-size:32px;line-height:1;box-shadow:0 6px 18px #0005;z-index:6}
+.search{margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.topic{background:var(--card);border-radius:16px;padding:16px;text-align:left;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;border-top:6px solid var(--c,var(--pri));box-shadow:0 1px 3px #0001}
+.topic b{font-size:17px;overflow-wrap:anywhere}
+.topic small{color:var(--mute)}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;text-align:left;width:100%;box-shadow:0 1px 3px #0001}
+.row .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--bg);flex:none;font-weight:700;color:var(--pri);overflow:hidden}
+.row .ic img{width:100%;height:100%;object-fit:cover}
+.row div{flex:1}
+.row b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{color:var(--mute);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{text-align:center;color:var(--mute);padding:48px 16px}
+.lock{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--pri);color:#fff}
+.lock form{width:min(380px,100%)}
+.lock h1{font-size:34px;line-height:1.1;margin:16px 0 6px}
+.lock p{opacity:.85;margin:0 0 18px}
+.lock input{background:#fff;color:#14201f;border:0}
+.lock .btn{background:var(--acc);color:#14201f;width:100%;margin-top:14px}
+.lock img{width:72px;height:72px;border-radius:18px}
+.err{color:#ffb4a8;min-height:24px;margin-top:8px}
+.pw{display:flex;gap:8px}.pw input{flex:1}
+.pw button{flex:none;padding:0 12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:8px}
+.photos figure{margin:0;position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--line)}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.photos .x{position:absolute;top:4px;right:4px;min-height:32px;width:32px;padding:0;border-radius:16px;background:#000a;color:#fff}
+.addph{aspect-ratio:1;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:4px}
+.viewer{position:fixed;inset:0;background:#000;z-index:20;display:flex;align-items:center;justify-content:center}
+.viewer img{max-width:100%;max-height:100%}
+.viewer button{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:10px;color:#fff;background:#0008}
+dialog{border:0;border-radius:18px;padding:20px;width:min(420px,92vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 8px;font-size:20px}
+.menu{display:flex;flex-direction:column;gap:6px}
+.menu button{text-align:left;background:var(--bg)}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.colors button{width:40px;height:40px;min-height:40px;border-radius:20px;padding:0;border:3px solid transparent}
+.colors button[aria-pressed=true]{border-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#14201f;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;background:var(--bg);color:var(--mute);margin-left:6px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+
+<section id="lockV" class="lock">
+  <form id="lockF" autocomplete="off">
+    <img src="icon-192.png" alt="">
+    <h1>Σημειωματάριο</h1>
+    <p id="lockMsg">Ξεκλείδωσε με τον κύριο κωδικό σου.</p>
+    <div class="pw"><input id="mpw" type="password" placeholder="Κύριος κωδικός" autocomplete="current-password" required><button type="button" id="mpwEye" class="btn2" style="color:#14201f;background:#fff">👁</button></div>
+    <input id="mpw2" type="password" placeholder="Ξανά ο κύριος κωδικός" class="hide" style="margin-top:10px" autocomplete="new-password">
+    <button class="btn" id="lockBtn">Ξεκλείδωμα</button>
+    <div class="err" id="lockErr"></div>
+  </form>
+</section>
+
+<section id="appV" class="hide">
+  <header>
+    <button id="backB" class="hide" aria-label="Πίσω">‹ Πίσω</button>
+    <h1 id="title">Θέματα</h1>
+    <button id="editTopicB" class="hide">Επεξ.</button>
+    <button id="menuB" aria-label="Μενού">☰</button>
+  </header>
+  <main id="main"></main>
+  <button class="fab" id="fab" aria-label="Προσθήκη">+</button>
+</section>
+
+<div class="viewer hide" id="viewer"><img id="viewerImg" alt=""><button id="viewerX">Κλείσιμο</button></div>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileIn" accept="image/*" multiple class="hide">
+<input type="file" id="impIn" accept=".json,application/json" class="hide">
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=buf=>{const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const COLORS=['#0f3d3e','#2f6fb3','#7a4bb0','#c4402f','#e08a1e','#3c8d4f','#b0457a','#5d6b68'];
+const ITER=310000;
+
+/* ---------- IndexedDB ---------- */
+let dbp;
+function db(){return dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('notebook',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('meta');d.createObjectStore('rec');d.createObjectStore('ph')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+async function tx(store,mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction(store,mode);const s=t.objectStore(store);let res;const r=fn(s);if(r)r.onsuccess=()=>res=r.result;t.oncomplete=()=>ok(res);t.onerror=()=>no(t.error)})}
+const get=(s,k)=>tx(s,'readonly',o=>o.get(k));
+const put=(s,k,v)=>tx(s,'readwrite',o=>o.put(v,k));
+const del=(s,k)=>tx(s,'readwrite',o=>o.delete(k));
+const all=s=>tx(s,'readonly',o=>o.getAll());
+const keys=s=>tx(s,'readonly',o=>o.getAllKeys());
+const clear=s=>tx(s,'readwrite',o=>o.clear());
+
+/* ---------- Κρυπτογράφηση ---------- */
+let KEY=null;
+async function derive(pw,salt){const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(bytes,key=KEY){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes);return{iv,ct:new Uint8Array(ct)}}
+async function open_(o,key=KEY){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:o.iv},key,o.ct))}
+const sealJ=(v,k)=>seal(enc.encode(JSON.stringify(v)),k);
+const openJ=async(o,k)=>JSON.parse(dec.decode(await open_(o,k)));
+
+/* ---------- Δεδομένα στη μνήμη ---------- */
+let topics=[],items=[];
+const thumbs=new Map();
+async function saveRec(r){await put('rec',r.id,await sealJ(r))}
+async function loadAll(){topics=[];items=[];const rs=await all('rec');for(const o of rs){const r=await openJ(o);(r.kind==='topic'?topics:items).push(r)}}
+async function savePhoto(id,bytes){await put('ph',id,await seal(bytes))}
+async function photoURL(id){if(thumbs.has(id))return thumbs.get(id);const o=await get('ph',id);if(!o)return'';const u=URL.createObjectURL(new Blob([await open_(o)],{type:'image/jpeg'}));thumbs.set(id,u);return u}
+
+/* ---------- Κλείδωμα ---------- */
+let mode='unlock';
+async function initLock(){
+  let meta=null;try{meta=await get('meta','v')}catch(e){$('lockErr').textContent='Η αποθήκευση δεν είναι διαθέσιμη σε αυτό το πρόγραμμα περιήγησης.';return}
+  if(!meta){mode='setup';$('lockMsg').textContent='Πρώτη φορά: διάλεξε έναν κύριο κωδικό. Με αυτόν κρυπτογραφούνται όλα σου τα δεδομένα. Αν τον ξεχάσεις, δεν ανακτώνται.';$('mpw2').classList.remove('hide');$('mpw2').required=true;$('lockBtn').textContent='Δημιουργία'}
+  else{mode='unlock';$('mpw2').classList.add('hide');$('mpw2').required=false;$('lockBtn').textContent='Ξεκλείδωμα';$('lockMsg').textContent='Ξεκλείδωσε με τον κύριο κωδικό σου.'}
+}
+$('mpwEye').onclick=()=>{for(const i of['mpw','mpw2'])$(i).type=$(i).type==='password'?'text':'password'};
+$('lockF').onsubmit=async e=>{
+  e.preventDefault();const pw=$('mpw').value;$('lockErr').textContent='';$('lockBtn').disabled=true;
+  try{
+    if(mode==='setup'){
+      if(pw.length<6)throw new Error('Τουλάχιστον 6 χαρακτήρες.');
+      if(pw!==$('mpw2').value)throw new Error('Οι δύο κωδικοί δεν ταιριάζουν.');
+      const salt=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(pw,salt);
+      await put('meta','v',{salt,check:await sealJ('ok')});
+      for(const [n,c] of [['Κωδικοί',COLORS[0]],['Φωτογραφίες',COLORS[1]],['Διάφορα',COLORS[4]]])await saveRec({kind:'topic',id:uid(),name:n,color:c,created:Date.now()});
+    }else{
+      const meta=await get('meta','v');const k=await derive(pw,meta.salt);
+      try{await openJ(meta.check,k)}catch{throw new Error('Λάθος κωδικός.')}
+      KEY=k;
+    }
+    await loadAll();$('mpw').value=$('mpw2').value='';
+    $('lockV').classList.add('hide');$('appV').classList.remove('hide');
+    if(!location.hash)location.hash='#/';render();bump();
+  }catch(err){$('lockErr').textContent=err.message||'Σφάλμα.'}
+  $('lockBtn').disabled=false;
+};
+function lock(){KEY=null;topics=[];items=[];for(const u of thumbs.values())URL.revokeObjectURL(u);thumbs.clear();$('main').innerHTML='';try{$('dlg').close()}catch{}$('viewer').classList.add('hide');$('appV').classList.add('hide');$('lockV').classList.remove('hide');initLock();setTimeout(()=>$('mpw').focus(),50)}
+let idleT,hiddenAt=0;
+function bump(){clearTimeout(idleT);if(KEY)idleT=setTimeout(lock,5*60*1000)}
+for(const ev of['pointerdown','keydown','scroll'])addEventListener(ev,bump,{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(KEY&&Date.now()-hiddenAt>60*1000&&hiddenAt)lock()});
+
+/* ---------- Βοηθητικά UI ---------- */
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
+function ask(title,text,okTxt='Διαγραφή'){return new Promise(ok=>{const d=$('dlg');d.innerHTML=`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="actions"><button class="btn2" id="dNo">Άκυρο</button><button class="btn" style="background:var(--danger)" id="dYes">${esc(okTxt)}</button></div>`;d.showModal();$('dNo').onclick=()=>{d.close();ok(false)};$('dYes').onclick=()=>{d.close();ok(true)}})}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Αντιγράφηκε')}catch{toast('Δεν έγινε αντιγραφή')}}
+const typeName={note:'Σημείωση',pass:'Κωδικός',photo:'Φωτογραφίες'};
+const fmt=t=>new Date(t).toLocaleDateString('el-GR',{day:'numeric',month:'short',year:'numeric'});
+
+/* ---------- Δρομολόγηση ---------- */
+addEventListener('hashchange',()=>{if(KEY)render()});
+function route(){const h=location.hash.slice(1);const [a,b]=h.split('/').filter(Boolean);return{a:a||'',b}}
+function render(){
+  const {a,b}=route();window.scrollTo(0,0);
+  $('editTopicB').classList.add('hide');
+  if(a==='t'&&topics.find(t=>t.id===b))return viewTopic(b);
+  if(a==='i'&&(items.find(i=>i.id===b)))return viewItem(b);
+  if(a==='new')return viewItem(null);
+  viewHome();
+}
+
+/* ---------- Αρχική: θέματα ---------- */
+let q='';
+function viewHome(){
+  $('title').textContent='Θέματα';$('backB').classList.add('hide');
+  $('fab').classList.remove('hide');$('fab').onclick=()=>topicDlg();
+  const cnt=id=>items.filter(i=>i.topicId===id).length;
+  const ts=[...topics].sort((x,y)=>x.name.localeCompare(y.name,'el'));
+  $('main').innerHTML=`<input class="search" id="q" type="search" placeholder="Αναζήτηση σε όλα…" value="${esc(q)}"><div id="res"></div>`;
+  const draw=()=>{
+    const s=q.trim().toLowerCase();
+    if(s){
+      const hits=items.filter(i=>[i.title,i.text,i.user,i.url].some(f=>(f||'').toLowerCase().includes(s)));
+      $('res').innerHTML=hits.length?`<div class="list">${hits.map(rowHTML).join('')}</div>`:'<div class="empty">Δεν βρέθηκε τίποτα.</div>';
+      bindRows();
+    }else{
+      $('res').innerHTML=ts.length?`<div class="grid">${ts.map(t=>`<button class="topic" style="--c:${esc(t.color)}" data-t="${esc(t.id)}"><b>${esc(t.name)}</b><small>${cnt(t.id)} ${cnt(t.id)===1?'στοιχείο':'στοιχεία'}</small></button>`).join('')}</div>`:'<div class="empty">Δεν έχεις θέματα ακόμα. Πάτα + για να φτιάξεις το πρώτο.</div>';
+      for(const e of document.querySelectorAll('[data-t]'))e.onclick=()=>location.hash='#t/'+e.dataset.t;
+    }
+  };
+  $('q').oninput=e=>{q=e.target.value;draw()};draw();
+}
+function topicDlg(t){
+  const d=$('dlg');let color=t?.color||COLORS[0];
+  d.innerHTML=`<h2>${t?'Επεξεργασία θέματος':'Νέο θέμα'}</h2><form id="tf"><label for="tn">Όνομα</label><input id="tn" required maxlength="60" value="${esc(t?.name||'')}"><label>Χρώμα</label><div class="colors">${COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Χρώμα" aria-pressed="${c===color}"></button>`).join('')}</div><div class="actions">${t?'<button type="button" class="btn2 del" id="tdel">Διαγραφή</button>':''}<span style="flex:1"></span><button type="button" class="btn2" id="tno">Άκυρο</button><button class="btn">Αποθήκευση</button></div></form>`;
+  d.showModal();
+  for(const b of d.querySelectorAll('[data-c]'))b.onclick=()=>{color=b.dataset.c;for(const x of d.querySelectorAll('[data-c]'))x.setAttribute('aria-pressed',x===b)};
+  $('tno').onclick=()=>d.close();
+  $('tf').onsubmit=async e=>{e.preventDefault();const name=$('tn').value.trim();if(!name)return;
+    if(t){t.name=name;t.color=color;await saveRec(t)}else{const n={kind:'topic',id:uid(),name,color,created:Date.now()};topics.push(n);await saveRec(n)}
+    d.close();render()};
+  if(t)$('tdel').onclick=async()=>{d.close();const n=items.filter(i=>i.topicId===t.id).length;
+    if(!await ask('Διαγραφή θέματος',`Θα διαγραφεί το «${t.name}» μαζί με ${n} στοιχεία. Δεν αναιρείται.`))return;
+    for(const i of items.filter(i=>i.topicId===t.id))await removeItem(i);
+    topics=topics.filter(x=>x!==t);await del('rec',t.id);location.hash='#/'};
+}
+
+/* ---------- Θέμα: λίστα στοιχείων ---------- */
+function rowHTML(i){
+  const ic=i.type==='photo'&&i.photos?.length?`<span class="ic" data-th="${esc(i.photos[0])}"></span>`:`<span class="ic">${i.type==='pass'?'🔑':i.type==='photo'?'🖼':'✎'}</span>`;
+  const sub=i.type==='pass'?(i.user||i.url||'Κωδικός'):i.type==='photo'?`${i.photos?.length||0} φωτογραφίες`:(i.text||'').slice(0,80);
+  return `<button class="row" data-i="${esc(i.id)}">${ic}<div><b>${esc(i.title||'Χωρίς τίτλο')}</b><small>${esc(sub)}</small></div></button>`;
+}
+function bindRows(){
+  for(const e of document.querySelectorAll('[data-i]'))e.onclick=()=>location.hash='#i/'+e.dataset.i;
+  for(const e of document.querySelectorAll('[data-th]'))photoURL(e.dataset.th).then(u=>{if(u)e.innerHTML=`<img src="${u}" alt="">`});
+}
+function viewTopic(id){
+  const t=topics.find(x=>x.id===id);
+  $('title').textContent=t.name;$('backB').classList.remove('hide');$('backB').onclick=()=>location.hash='#/';
+  $('editTopicB').classList.remove('hide');$('editTopicB').onclick=()=>topicDlg(t);
+  $('fab').classList.remove('hide');
+  $('fab').onclick=()=>{const d=$('dlg');d.innerHTML=`<h2>Τι θέλεις να προσθέσεις;</h2><div class="menu"><button data-n="pass">🔑 Κωδικό</button><button data-n="photo">🖼 Φωτογραφίες</button><button data-n="note">✎ Σημείωση</button><button class="btn2" id="nno">Άκυρο</button></div>`;d.showModal();$('nno').onclick=()=>d.close();
+    for(const b of d.querySelectorAll('[data-n]'))b.onclick=()=>{d.close();newType=b.dataset.n;newTopic=id;location.hash='#new'}};
+  const its=items.filter(i=>i.topicId===id).sort((a,b)=>b.updated-a.updated);
+  $('main').innerHTML=its.length?`<div class="list">${its.map(rowHTML).join('')}</div>`:'<div class="empty">Κενό θέμα. Πάτα + για να προσθέσεις κωδικό, φωτογραφίες ή σημείωση.</div>';
+  bindRows();
+}
+
+/* ---------- Στοιχείο: προβολή / επεξεργασία ---------- */
+let newType='note',newTopic=null,pending=[];
+async function removeItem(i){for(const p of i.photos||[])await del('ph',p);items=items.filter(x=>x!==i);await del('rec',i.id)}
+function viewItem(id){
+  let it=id?items.find(x=>x.id===id):null;
+  const isNew=!it;
+  if(isNew&&!newTopic){location.hash='#/';return}
+  if(isNew)it={kind:'item',id:uid(),topicId:newTopic,type:newType,title:'',text:'',user:'',pass:'',url:'',photos:[],updated:Date.now()};
+  pending=[];
+  const back=()=>{location.hash='#t/'+it.topicId};
+  $('title').textContent=isNew?'Νέο: '+typeName[it.type]:typeName[it.type];
+  $('backB').classList.remove('hide');$('backB').onclick=back;$('fab').classList.add('hide');
+  const opts=topics.map(t=>`<option value="${esc(t.id)}"${t.id===it.topicId?' selected':''}>${esc(t.name)}</option>`).join('');
+  let h=`<form id="itf" autocomplete="off"><label for="f_title">Τίτλος</label><input id="f_title" value="${esc(it.title)}" placeholder="${it.type==='pass'?'π.χ. Τράπεζα, Wi-Fi σπιτιού':'Τίτλος'}">`;
+  if(it.type==='pass')h+=`<label for="f_user">Όνομα χρήστη / email</label><div class="pw"><input id="f_user" value="${esc(it.user)}" autocapitalize="off"><button type="button" class="btn2" data-copy="f_user" aria-label="Αντιγραφή">📋</button></div>
+    <label for="f_pass">Κωδικός</label><div class="pw"><input id="f_pass" type="password" value="${esc(it.pass)}" autocapitalize="off" autocomplete="off"><button type="button" class="btn2" id="eye">👁</button><button type="button" class="btn2" data-copy="f_pass" aria-label="Αντιγραφή">📋</button></div>
+    <button type="button" class="btn2" id="gen" style="margin-top:8px">Δημιουργία ισχυρού κωδικού</button>
+    <label for="f_url">Ιστοσελίδα</label><input id="f_url" value="${esc(it.url)}" inputmode="url" autocapitalize="off">`;
+  if(it.type==='photo')h+=`<label>Φωτογραφίες</label><div class="photos" id="phs"></div>`;
+  h+=`<label for="f_text">${it.type==='note'?'Κείμενο':'Σημειώσεις'}</label><textarea id="f_text">${esc(it.text)}</textarea>
+    <label for="f_topic">Θέμα</label><select id="f_topic">${opts}</select>
+    ${isNew?'':`<p style="color:var(--mute);font-size:14px">Τελευταία αλλαγή: ${fmt(it.updated)}</p>`}
+    <div class="actions">${isNew?'':'<button type="button" class="btn2 del" id="idel">Διαγραφή</button>'}<span style="flex:1"></span><button type="button" class="btn2" id="ino">Άκυρο</button><button class="btn">Αποθήκευση</button></div></form>`;
+  $('main').innerHTML=h;
+  for(const b of document.querySelectorAll('[data-copy]'))b.onclick=()=>copy($(b.dataset.copy).value);
+  if($('eye'))$('eye').onclick=()=>{$('f_pass').type=$('f_pass').type==='password'?'text':'password'};
+  if($('gen'))$('gen').onclick=()=>{const cs='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?';const r=crypto.getRandomValues(new Uint32Array(16));$('f_pass').value=[...r].map(n=>cs[n%cs.length]).join('');$('f_pass').type='text';toast('Δημιουργήθηκε νέος κωδικός')};
+  let photos=[...(it.photos||[])];
+  const drawPh=()=>{if(!$('phs'))return;
+    $('phs').innerHTML=photos.map((p,k)=>`<figure><img data-ph="${esc(p)}" alt=""><button type="button" class="x" data-rm="${k}" aria-label="Αφαίρεση">✕</button></figure>`).join('')+`<button type="button" class="addph" id="addph">+ Προσθήκη<br>φωτογραφίας</button>`;
+    for(const im of $('phs').querySelectorAll('[data-ph]')){const pid=im.dataset.ph;const pend=pending.find(p=>p.id===pid);
+      if(pend)im.src=pend.url;else photoURL(pid).then(u=>im.src=u);
+      im.onclick=()=>{$('viewerImg').src=im.src;$('viewer').classList.remove('hide')}}
+    for(const b of $('phs').querySelectorAll('[data-rm]'))b.onclick=()=>{photos.splice(+b.dataset.rm,1);drawPh()};
+    $('addph').onclick=()=>$('fileIn').click();
+  };
+  $('fileIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';toast('Επεξεργασία…');
+    for(const f of fs){try{const bytes=await shrink(f);const pid=uid();pending.push({id:pid,bytes,url:URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}))});photos.push(pid)}catch{toast('Μία φωτογραφία δεν διαβάστηκε')}}
+    drawPh()};
+  drawPh();
+  $('ino').onclick=back;
+  if(!isNew)$('idel').onclick=async()=>{if(!await ask('Διαγραφή',`Να διαγραφεί το «${it.title||'Χωρίς τίτλο'}»;`))return;await removeItem(it);back()};
+  $('itf').onsubmit=async e=>{e.preventDefault();
+    it.title=$('f_title').value.trim();it.text=$('f_text').value;it.topicId=$('f_topic').value;
+    if(it.type==='pass'){it.user=$('f_user').value;it.pass=$('f_pass').value;it.url=$('f_url').value.trim()}
+    for(const p of pending)if(photos.includes(p.id)){await savePhoto(p.id,p.bytes);thumbs.set(p.id,p.url)}
+    for(const old of it.photos||[])if(!photos.includes(old))await del('ph',old);
+    it.photos=photos;it.updated=Date.now();
+    await saveRec(it);if(isNew)items.push(it);pending=[];toast('Αποθηκεύτηκε');back()};
+}
+async function shrink(file,max=1800){
+  const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}).catch(()=>null);
+  let src=bmp,w,h;
+  if(!src){src=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=URL.createObjectURL(file)})}
+  w=src.width;h=src.height;const s=Math.min(1,max/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85));return new Uint8Array(await blob.arrayBuffer());
+}
+$('viewerX').onclick=()=>$('viewer').classList.add('hide');
+
+/* ---------- Μενού: αντίγραφο ασφαλείας, κωδικός, κλείδωμα ---------- */
+$('menuB').onclick=()=>{const d=$('dlg');
+  d.innerHTML=`<h2>Μενού</h2><div class="menu"><button id="mLock">🔒 Κλείδωμα τώρα</button><button id="mExp">⬇ Αντίγραφο ασφαλείας (λήψη αρχείου)</button><button id="mImp">⬆ Επαναφορά από αντίγραφο</button><button id="mPw">🔑 Αλλαγή κύριου κωδικού</button><button class="btn2" id="mNo">Κλείσιμο</button></div><p style="color:var(--mute);font-size:14px">Όλα αποθηκεύονται κρυπτογραφημένα μόνο σε αυτή τη συσκευή. Κάνε συχνά αντίγραφο ασφαλείας.</p>`;
+  d.showModal();$('mNo').onclick=()=>d.close();$('mLock').onclick=()=>{d.close();lock()};
+  $('mExp').onclick=async()=>{d.close();await exportAll()};
+  $('mImp').onclick=()=>{d.close();$('impIn').click()};
+  $('mPw').onclick=()=>{d.close();pwDlg()}};
+async function exportAll(){
+  toast('Ετοιμάζεται…');
+  const meta=await get('meta','v');const pack=o=>({iv:b64(o.iv),ct:b64(o.ct)});
+  const rk=await keys('rec'),rv=await all('rec'),pk=await keys('ph'),pv=await all('ph');
+  const out={app:'notebook',v:1,iter:ITER,salt:b64(meta.salt),check:pack(meta.check),rec:rk.map((k,i)=>[k,pack(rv[i])]),ph:pk.map((k,i)=>[k,pack(pv[i])])};
+  const blob=new Blob([JSON.stringify(out)],{type:'application/json'});
+  const name=`simeiomatario-${new Date().toLocaleDateString('sv')}.json`;
+  const file=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();toast('Το αρχείο κατέβηκε');
+}
+$('impIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.app!=='notebook')throw 0;
+    if(!await ask('Επαναφορά','Τα τωρινά δεδομένα θα αντικατασταθούν από το αντίγραφο. Μετά θα χρειαστεί ο κύριος κωδικός του αντιγράφου.','Επαναφορά'))return;
+    const un=o=>({iv:unb64(o.iv),ct:unb64(o.ct)});
+    await clear('rec');await clear('ph');
+    for(const [k,o] of j.rec)await put('rec',k,un(o));
+    for(const [k,o] of j.ph)await put('ph',k,un(o));
+    await put('meta','v',{salt:unb64(j.salt),check:un(j.check)});
+    lock();toast('Έγινε επαναφορά. Ξεκλείδωσε.');
+  }catch{toast('Μη έγκυρο αρχείο αντιγράφου')}};
+function pwDlg(){const d=$('dlg');
+  d.innerHTML=`<h2>Αλλαγή κύριου κωδικού</h2><form id="pf"><label for="p0">Τωρινός</label><input id="p0" type="password" required><label for="p1">Νέος (τουλάχιστον 6)</label><input id="p1" type="password" minlength="6" required><label for="p2">Νέος ξανά</label><input id="p2" type="password" required><p class="del" id="perr"></p><div class="actions"><span style="flex:1"></span><button type="button" class="btn2" id="pno">Άκυρο</button><button class="btn" id="pok">Αλλαγή</button></div></form>`;
+  d.showModal();$('pno').onclick=()=>d.close();
+  $('pf').onsubmit=async e=>{e.preventDefault();$('perr').textContent='';
+    if($('p1').value!==$('p2').value){$('perr').textContent='Οι νέοι κωδικοί δεν ταιριάζουν.';return}
+    $('pok').disabled=true;
+    try{const meta=await get('meta','v');const k0=await derive($('p0').value,meta.salt);try{await openJ(meta.check,k0)}catch{throw new Error('Λάθος τωρινός κωδικός.')}
+      const salt=crypto.getRandomValues(new Uint8Array(16));const k1=await derive($('p1').value,salt);
+      const rk=await keys('rec'),rv=await all('rec'),pk=await keys('ph'),pv=await all('ph');
+      const nr=[],np=[];
+      for(let i=0;i<rk.length;i++)nr.push([rk[i],await seal(await open_(rv[i],k0),k1)]);
+      for(let i=0;i<pk.length;i++)np.push([pk[i],await seal(await open_(pv[i],k0),k1)]);
+      const check=await sealJ('ok',k1);
+      const d0=await db();await new Promise((ok,no)=>{const t=d0.transaction(['rec','ph','meta'],'readwrite');for(const [k,v] of nr)t.objectStore('rec').put(v,k);for(const [k,v] of np)t.objectStore('ph').put(v,k);t.objectStore('meta').put({salt,check},'v');t.oncomplete=ok;t.onerror=()=>no(t.error)});
+      KEY=k1;d.close();toast('Ο κύριος κωδικός άλλαξε');
+    }catch(err){$('perr').textContent=err.message||'Σφάλμα.'}
+    $('pok').disabled=false};
+}
+
+/* ---------- Εκκίνηση ---------- */
+if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+initLock();
+}
+</script>
+</body>
+</html>
