@@ -75,6 +75,15 @@ dialog h2{margin:0 0 8px;font-size:20px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#14201f;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;background:var(--bg);color:var(--mute);margin-left:6px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tools button{min-height:40px;padding:0 10px;background:var(--card);border:1px solid var(--line)}
+.tools button[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri)}
+.tools .dot{width:40px;padding:0;display:grid;place-items:center}.tools .dot i{width:18px;height:18px;border-radius:9px;display:block}
+#pad{width:100%;aspect-ratio:3/4;background:#fff;border-radius:12px;border:1px solid var(--line);touch-action:none;display:block}
+.files{display:flex;flex-direction:column;gap:6px}
+.file{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
+.file span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file small{color:var(--mute);flex:none}
+.file button{padding:0 10px}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -108,6 +117,7 @@ dialog h2{margin:0 0 8px;font-size:20px}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" accept="image/*" multiple class="hide">
 <input type="file" id="camIn" accept="image/*" capture="environment" class="hide">
+<input type="file" id="anyIn" multiple class="hide">
 <input type="file" id="impIn" accept=".json,application/json" class="hide">
 
 <script>
@@ -186,7 +196,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Da
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
 function ask(title,text,okTxt='Διαγραφή'){return new Promise(ok=>{const d=$('dlg');d.innerHTML=`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="actions"><button class="btn2" id="dNo">Άκυρο</button><button class="btn" style="background:var(--danger)" id="dYes">${esc(okTxt)}</button></div>`;d.showModal();$('dNo').onclick=()=>{d.close();ok(false)};$('dYes').onclick=()=>{d.close();ok(true)}})}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Αντιγράφηκε')}catch{toast('Δεν έγινε αντιγραφή')}}
-const typeName={note:'Σημείωση',pass:'Κωδικός',photo:'Φωτογραφίες'};
+const typeName={note:'Σημείωση',pass:'Κωδικός',photo:'Φωτογραφίες',draw:'Χειρόγραφο'};
 const fmtR=v=>new Date(v).toLocaleString('el-GR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const fmt=t=>new Date(t).toLocaleDateString('el-GR',{day:'numeric',month:'short',year:'numeric'});
 
@@ -241,10 +251,12 @@ function topicDlg(t){
 
 /* ---------- Θέμα: λίστα στοιχείων ---------- */
 function rowHTML(i){
-  const ic=i.type==='photo'&&i.photos?.length?`<span class="ic" data-th="${esc(i.photos[0])}"></span>`:`<span class="ic">${i.type==='pass'?'🔑':i.type==='photo'?'🖼':'✎'}</span>`;
-  const sub=i.type==='pass'?(i.user||i.url||'Κωδικός'):i.type==='photo'?`${i.photos?.length||0} φωτογραφίες`:(i.text||'').slice(0,80);
+  const th=i.type==='draw'?i.draw:i.type==='photo'?i.photos?.[0]:null;
+  const ic=th?`<span class="ic" data-th="${esc(th)}"></span>`:`<span class="ic">${i.type==='pass'?'🔑':i.type==='photo'?'🖼':i.type==='draw'?'🖊':'✎'}</span>`;
+  const sub=i.type==='pass'?(i.user||i.url||'Κωδικός'):i.type==='photo'?`${i.photos?.length||0} φωτογραφίες`:i.type==='draw'?'Χειρόγραφο':(i.text||'').slice(0,80);
+  const fl=i.files?.length?` · 📎 ${i.files.length}`:'';
   const rm=i.remind?`<small style="color:${new Date(i.remind)<=new Date()?'var(--danger)':'var(--pri)'}">⏰ ${esc(fmtR(i.remind))}</small>`:'';
-  return `<button class="row" data-i="${esc(i.id)}">${ic}<div><b>${esc(i.title||'Χωρίς τίτλο')}</b><small>${esc(sub)}</small>${rm}</div></button>`;
+  return `<button class="row" data-i="${esc(i.id)}">${ic}<div><b>${esc(i.title||'Χωρίς τίτλο')}</b><small>${esc(sub+fl)}</small>${rm}</div></button>`;
 }
 function bindRows(){
   for(const e of document.querySelectorAll('[data-i]'))e.onclick=()=>location.hash='#i/'+e.dataset.i;
@@ -255,7 +267,7 @@ function viewTopic(id){
   $('title').textContent=t.name;$('backB').classList.remove('hide');$('backB').onclick=()=>location.hash='#/';
   $('editTopicB').classList.remove('hide');$('editTopicB').onclick=()=>topicDlg(t);
   $('fab').classList.remove('hide');
-  $('fab').onclick=()=>{const d=$('dlg');d.innerHTML=`<h2>Τι θέλεις να προσθέσεις;</h2><div class="menu"><button data-n="pass">🔑 Κωδικό</button><button data-n="cam">📷 Φωτογραφία με κάμερα</button><button data-n="photo">🖼 Φωτογραφίες από συλλογή</button><button data-n="note">✎ Σημείωση</button><button class="btn2" id="nno">Άκυρο</button></div>`;d.showModal();$('nno').onclick=()=>d.close();
+  $('fab').onclick=()=>{const d=$('dlg');d.innerHTML=`<h2>Τι θέλεις να προσθέσεις;</h2><div class="menu"><button data-n="pass">🔑 Κωδικό</button><button data-n="cam">📷 Φωτογραφία με κάμερα</button><button data-n="photo">🖼 Φωτογραφίες από συλλογή</button><button data-n="note">✎ Σημείωση</button><button data-n="draw">🖊 Χειρόγραφη σημείωση (με pen)</button><button class="btn2" id="nno">Άκυρο</button></div>`;d.showModal();$('nno').onclick=()=>d.close();
     for(const b of d.querySelectorAll('[data-n]'))b.onclick=()=>{d.close();const cam=b.dataset.n==='cam';newType=cam?'photo':b.dataset.n;newTopic=id;if(cam)$('camIn').click();location.hash='#new'}};
   const its=items.filter(i=>i.topicId===id).sort((a,b)=>b.updated-a.updated);
   $('main').innerHTML=its.length?`<div class="list">${its.map(rowHTML).join('')}</div>`:'<div class="empty">Κενό θέμα. Πάτα + για να προσθέσεις κωδικό, φωτογραφίες ή σημείωση.</div>';
@@ -264,7 +276,7 @@ function viewTopic(id){
 
 /* ---------- Στοιχείο: προβολή / επεξεργασία ---------- */
 let newType='note',newTopic=null,pending=[];
-async function removeItem(i){for(const p of i.photos||[])await del('ph',p);items=items.filter(x=>x!==i);await del('rec',i.id)}
+async function removeItem(i){for(const p of [...(i.photos||[]),...(i.files||[]).map(f=>f.id),i.draw].filter(Boolean))await del('ph',p);items=items.filter(x=>x!==i);await del('rec',i.id)}
 function viewItem(id){
   let it=id?items.find(x=>x.id===id):null;
   const isNew=!it;
@@ -281,7 +293,13 @@ function viewItem(id){
     <button type="button" class="btn2" id="gen" style="margin-top:8px">Δημιουργία ισχυρού κωδικού</button>
     <label for="f_url">Ιστοσελίδα</label><input id="f_url" value="${esc(it.url)}" inputmode="url" autocapitalize="off">`;
   if(it.type==='photo')h+=`<label>Φωτογραφίες</label><div class="photos" id="phs"></div>`;
+  if(it.type==='draw')h+=`<label>Γράψε με το pen ή το δάχτυλο</label><div class="tools" id="tools">
+    ${['#14201f','#1f5fbf','#c4402f','#2f8a4a'].map((c,k)=>`<button type="button" class="dot" data-pc="${c}" aria-pressed="${k===0}" aria-label="Χρώμα"><i style="background:${c}"></i></button>`).join('')}
+    <button type="button" data-pw="2" aria-pressed="true">Λεπτό</button><button type="button" data-pw="5" aria-pressed="false">Χοντρό</button>
+    <button type="button" id="eraser" aria-pressed="false">Γόμα</button><button type="button" id="undo">↶ Αναίρεση</button><button type="button" id="padClr">Καθάρισμα</button></div>
+    <canvas id="pad" width="1200" height="1600"></canvas>`;
   h+=`<label for="f_text">${it.type==='note'?'Κείμενο':'Σημειώσεις'}</label><textarea id="f_text">${esc(it.text)}</textarea>
+    <label>Αρχεία</label><div class="files" id="fls"></div><button type="button" class="btn2" id="addf" style="margin-top:8px">📎 Προσθήκη αρχείου</button>
     <label for="f_topic">Θέμα</label><select id="f_topic">${opts}</select>
     <label for="f_rem">Υπενθύμιση (ημερομηνία και ώρα)</label><div class="pw"><input id="f_rem" type="datetime-local" value="${esc(it.remind||'')}"><button type="button" class="btn2" id="remClr" aria-label="Χωρίς υπενθύμιση">✕</button></div>
     <button type="button" class="btn2" id="calB" style="margin-top:8px">📅 Να με ειδοποιήσει το κινητό (Google Ημερολόγιο)</button>
@@ -304,6 +322,38 @@ function viewItem(id){
     for(const f of fs){try{const bytes=await shrink(f);const pid=uid();pending.push({id:pid,bytes,url:URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}))});photos.push(pid)}catch{toast('Μία φωτογραφία δεν διαβάστηκε')}}
     drawPh()};
   drawPh();
+  /* αρχεία */
+  let files=[...(it.files||[])];const pendF=[];
+  const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+  const drawF=()=>{$('fls').innerHTML=files.map((f,k)=>`<div class="file"><span>📄 ${esc(f.name)}</span><small>${kb(f.size)}</small><button type="button" class="btn2" data-fo="${k}">Άνοιγμα</button><button type="button" class="btn2 del" data-fr="${k}" aria-label="Αφαίρεση">✕</button></div>`).join('');
+    for(const b of $('fls').querySelectorAll('[data-fr]'))b.onclick=()=>{files.splice(+b.dataset.fr,1);drawF()};
+    for(const b of $('fls').querySelectorAll('[data-fo]'))b.onclick=()=>openFile(files[+b.dataset.fo],pendF)};
+  $('addf').onclick=()=>$('anyIn').click();
+  $('anyIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
+    for(const f of fs){if(f.size>50*1048576){toast('Πολύ μεγάλο αρχείο (όριο 50 MB)');continue}
+      const m={id:uid(),name:f.name,type:f.type||'application/octet-stream',size:f.size};pendF.push({id:m.id,bytes:new Uint8Array(await f.arrayBuffer())});files.push(m)}
+    drawF()};
+  drawF();
+  /* χειρόγραφο */
+  let pad=$('pad'),undoS=[];
+  if(pad){const g=pad.getContext('2d');g.lineCap=g.lineJoin='round';let col='#14201f',wid=2,erase=false,penSeen=false,last=null,dirty=false;
+    const white=()=>{g.fillStyle='#fff';g.fillRect(0,0,pad.width,pad.height)};white();
+    if(it.draw)photoURL(it.draw).then(u=>{if(!u)return;const im=new Image();im.onload=()=>g.drawImage(im,0,0,pad.width,pad.height);im.src=u});
+    const pt=e=>{const b=pad.getBoundingClientRect();return[(e.clientX-b.left)*pad.width/b.width,(e.clientY-b.top)*pad.height/b.height]};
+    const press=(e,set)=>{for(const b of $('tools').querySelectorAll(set))b.setAttribute('aria-pressed',b===e)};
+    for(const b of $('tools').querySelectorAll('[data-pc]'))b.onclick=()=>{col=b.dataset.pc;erase=false;$('eraser').setAttribute('aria-pressed',false);press(b,'[data-pc]')};
+    for(const b of $('tools').querySelectorAll('[data-pw]'))b.onclick=()=>{wid=+b.dataset.pw;press(b,'[data-pw]')};
+    $('eraser').onclick=()=>{erase=!erase;$('eraser').setAttribute('aria-pressed',erase)};
+    $('undo').onclick=()=>{const s0=undoS.pop();if(s0)g.putImageData(s0,0,0)};
+    $('padClr').onclick=()=>{undoS.push(g.getImageData(0,0,pad.width,pad.height));white();dirty=true};
+    pad.onpointerdown=e=>{if(e.pointerType==='pen')penSeen=true;else if(penSeen&&e.pointerType==='touch')return;
+      e.preventDefault();pad.setPointerCapture(e.pointerId);undoS.push(g.getImageData(0,0,pad.width,pad.height));if(undoS.length>20)undoS.shift();last=pt(e);dirty=true;
+      g.beginPath();g.fillStyle=erase?'#fff':col;g.arc(last[0],last[1],(erase?wid*6:wid)*1.2,0,7);g.fill()};
+    pad.onpointermove=e=>{if(!last||!pad.hasPointerCapture(e.pointerId))return;
+      for(const ev of e.getCoalescedEvents?.()||[e]){const p=pt(ev);const pr=ev.pointerType==='pen'&&ev.pressure>0?0.5+ev.pressure:1;
+        g.strokeStyle=erase?'#fff':col;g.lineWidth=(erase?wid*6:wid)*2.4*pr;g.beginPath();g.moveTo(last[0],last[1]);g.lineTo(p[0],p[1]);g.stroke();last=p}};
+    pad.onpointerup=pad.onpointercancel=()=>{last=null};
+    pad.isDirty=()=>dirty;}
   $('remClr').onclick=()=>{$('f_rem').value=''};
   $('calB').onclick=()=>{const v=$('f_rem').value;if(!v){toast('Βάλε πρώτα ημερομηνία και ώρα');$('f_rem').focus();return}
     const d0=new Date(v),d1=new Date(d0.getTime()+30*60000),f=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}00`;
@@ -317,8 +367,22 @@ function viewItem(id){
     if(it.type==='pass'){it.user=$('f_user').value;it.pass=$('f_pass').value;it.url=$('f_url').value.trim()}
     for(const p of pending)if(photos.includes(p.id)){await savePhoto(p.id,p.bytes);thumbs.set(p.id,p.url)}
     for(const old of it.photos||[])if(!photos.includes(old))await del('ph',old);
+    for(const p of pendF)if(files.some(f=>f.id===p.id))await savePhoto(p.id,p.bytes);
+    for(const old of it.files||[])if(!files.some(f=>f.id===old.id))await del('ph',old.id);
+    it.files=files;
+    if(pad&&pad.isDirty()){const blob=await new Promise(ok=>pad.toBlob(ok,'image/png'));const bytes=new Uint8Array(await blob.arrayBuffer());
+      const nid=uid();await savePhoto(nid,bytes);if(it.draw){await del('ph',it.draw);thumbs.delete(it.draw)}it.draw=nid;}
     it.photos=photos;it.updated=Date.now();
     await saveRec(it);if(isNew)items.push(it);pending=[];toast('Αποθηκεύτηκε');back()};
+}
+async function openFile(f,pendF){
+  try{let bytes=pendF.find(p=>p.id===f.id)?.bytes;if(!bytes){const o=await get('ph',f.id);bytes=await open_(o)}
+    const blob=new Blob([bytes],{type:f.type});
+    if(f.type.startsWith('image/')){$('viewerImg').src=URL.createObjectURL(blob);$('viewer').classList.remove('hide');return}
+    const file=new File([blob],f.name,{type:f.type});
+    if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.append(a);a.click();a.remove();toast('Το αρχείο κατέβηκε');
+  }catch{toast('Δεν άνοιξε το αρχείο')}
 }
 async function shrink(file,max=1800){
   const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}).catch(()=>null);
@@ -332,7 +396,7 @@ $('viewerX').onclick=()=>$('viewer').classList.add('hide');
 
 /* ---------- Μενού: αντίγραφο ασφαλείας, κωδικός, κλείδωμα ---------- */
 $('menuB').onclick=()=>{const d=$('dlg');
-  d.innerHTML=`<h2>Μενού</h2><div class="menu"><button id="mLock">🔒 Κλείδωμα τώρα</button><button id="mExp">⬇ Αντίγραφο ασφαλείας (λήψη αρχείου)</button><button id="mImp">⬆ Επαναφορά από αντίγραφο</button><button id="mPw">🔑 Αλλαγή κύριου κωδικού</button><button id="mUpd">🔄 Ενημέρωση εφαρμογής</button><button class="btn2" id="mNo">Κλείσιμο</button></div><p style="color:var(--mute);font-size:14px">Όλα αποθηκεύονται κρυπτογραφημένα μόνο σε αυτή τη συσκευή. Κάνε συχνά αντίγραφο ασφαλείας.<br>Έκδοση 5</p>`;
+  d.innerHTML=`<h2>Μενού</h2><div class="menu"><button id="mLock">🔒 Κλείδωμα τώρα</button><button id="mExp">⬇ Αντίγραφο ασφαλείας (λήψη αρχείου)</button><button id="mImp">⬆ Επαναφορά από αντίγραφο</button><button id="mPw">🔑 Αλλαγή κύριου κωδικού</button><button id="mUpd">🔄 Ενημέρωση εφαρμογής</button><button class="btn2" id="mNo">Κλείσιμο</button></div><p style="color:var(--mute);font-size:14px">Όλα αποθηκεύονται κρυπτογραφημένα μόνο σε αυτή τη συσκευή. Κάνε συχνά αντίγραφο ασφαλείας.<br>Έκδοση 6</p>`;
   d.showModal();$('mNo').onclick=()=>d.close();$('mLock').onclick=()=>{d.close();lock()};
   $('mExp').onclick=async()=>{d.close();await exportAll()};
   $('mImp').onclick=()=>{d.close();$('impIn').click()};
