@@ -32,7 +32,12 @@ main{max-width:760px;margin:0 auto;padding:16px 16px calc(100px + env(safe-area-
 .btn2{background:var(--card);border:1px solid var(--line)}
 .del{color:var(--danger)}
 .fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:30px;background:var(--acc);color:#14201f;font-size:32px;line-height:1;box-shadow:0 6px 18px #0005;z-index:6}
-.search{margin-bottom:16px}
+.search{margin-bottom:12px;font-size:18px;padding:14px 16px 14px 44px;border-radius:24px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%235d6b68' stroke-width='2.5'%3E%3Ccircle cx='8.5' cy='8.5' r='6.5'/%3E%3Cpath d='M13.5 13.5 19 19'/%3E%3C/svg%3E") no-repeat 16px center;box-shadow:0 1px 4px #0002}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);color:#14201f;border-color:var(--acc);font-weight:600}
+.chip .x{margin-left:6px;opacity:.6}
+.tg{display:inline-block;font-size:12px;padding:0 8px;border-radius:8px;background:var(--bg);color:var(--pri);margin:2px 4px 0 0;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .topic{background:var(--card);border-radius:16px;padding:16px;text-align:left;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;border-top:6px solid var(--c,var(--pri));box-shadow:0 1px 3px #0001}
 .topic b{font-size:17px;overflow-wrap:anywhere}
@@ -106,6 +111,7 @@ dialog h2{margin:0 0 8px;font-size:20px}
     <button id="backB" class="hide" aria-label="Πίσω">‹ Πίσω</button>
     <h1 id="title">Θέματα</h1>
     <button id="editTopicB" class="hide">Επεξ.</button>
+    <button id="srchB" aria-label="Αναζήτηση">🔍</button>
     <button id="menuB" aria-label="Μενού">☰</button>
   </header>
   <main id="main"></main>
@@ -198,6 +204,8 @@ function ask(title,text,okTxt='Διαγραφή'){return new Promise(ok=>{const 
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Αντιγράφηκε')}catch{toast('Δεν έγινε αντιγραφή')}}
 const typeName={note:'Σημείωση',pass:'Κωδικός',photo:'Φωτογραφίες',draw:'Χειρόγραφο'};
 const fmtR=v=>new Date(v).toLocaleString('el-GR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const allTags=()=>{const m=new Map();for(const i of items)for(const t of i.tags||[])m.set(t,(m.get(t)||0)+1);return[...m].sort((a,b)=>a[0].localeCompare(b[0],'el'))};
 const fmt=t=>new Date(t).toLocaleDateString('el-GR',{day:'numeric',month:'short',year:'numeric'});
 
 /* ---------- Δρομολόγηση ---------- */
@@ -213,18 +221,22 @@ function render(){
 }
 
 /* ---------- Αρχική: θέματα ---------- */
-let q='';
+let q='',tagF='';
 function viewHome(){
   $('title').textContent='Θέματα';$('backB').classList.add('hide');
   $('fab').classList.remove('hide');$('fab').onclick=()=>topicDlg();
   const cnt=id=>items.filter(i=>i.topicId===id).length;
   const ts=[...topics].sort((x,y)=>x.name.localeCompare(y.name,'el'));
-  $('main').innerHTML=`<input class="search" id="q" type="search" placeholder="Αναζήτηση σε όλα…" value="${esc(q)}"><div id="res"></div>`;
+  $('main').innerHTML=`<input class="search" id="q" type="search" placeholder="Αναζήτηση σε όλες τις σημειώσεις…" value="${esc(q)}" enterkeyhint="search"><div class="chips" id="tagsRow"></div><div id="res"></div>`;
   const draw=()=>{
-    const s=q.trim().toLowerCase();
-    if(s){
-      const hits=items.filter(i=>[i.title,i.text,i.user,i.url].some(f=>(f||'').toLowerCase().includes(s)));
-      $('res').innerHTML=hits.length?`<div class="list">${hits.map(rowHTML).join('')}</div>`:'<div class="empty">Δεν βρέθηκε τίποτα.</div>';
+    const tg=allTags();if(tagF&&!tg.some(t=>t[0]===tagF))tagF='';
+    $('tagsRow').innerHTML=tg.map(([t,n])=>`<button class="chip" data-tag="${esc(t)}" aria-pressed="${t===tagF}">#${esc(t)} <small>${n}</small></button>`).join('');
+    for(const b of $('tagsRow').querySelectorAll('[data-tag]'))b.onclick=()=>{tagF=tagF===b.dataset.tag?'':b.dataset.tag;draw()};
+    const s=norm(q.trim());
+    if(s||tagF){
+      const tn=id=>topics.find(t=>t.id===id)?.name;
+      const hits=items.filter(i=>(!tagF||(i.tags||[]).includes(tagF))&&(!s||s.split(/\s+/).every(w=>norm([i.title,i.text,i.user,i.url,tn(i.topicId),...(i.tags||[]),...(i.files||[]).map(f=>f.name)].join(' ')).includes(w.replace(/^#/,''))))).sort((a,b)=>b.updated-a.updated);
+      $('res').innerHTML=hits.length?`<p style="color:var(--mute);margin:0 0 8px">${hits.length} ${hits.length===1?'αποτέλεσμα':'αποτελέσματα'}</p><div class="list">${hits.map(i=>rowHTML(i,true)).join('')}</div>`:'<div class="empty">Δεν βρέθηκε τίποτα.</div>';
       bindRows();
     }else{
       const rems=items.filter(i=>i.remind).sort((a,b)=>a.remind.localeCompare(b.remind));
@@ -250,13 +262,13 @@ function topicDlg(t){
 }
 
 /* ---------- Θέμα: λίστα στοιχείων ---------- */
-function rowHTML(i){
+function rowHTML(i,showTopic){
   const th=i.type==='draw'?i.draw:i.type==='photo'?i.photos?.[0]:null;
   const ic=th?`<span class="ic" data-th="${esc(th)}"></span>`:`<span class="ic">${i.type==='pass'?'🔑':i.type==='photo'?'🖼':i.type==='draw'?'🖊':'✎'}</span>`;
   const sub=i.type==='pass'?(i.user||i.url||'Κωδικός'):i.type==='photo'?`${i.photos?.length||0} φωτογραφίες`:i.type==='draw'?'Χειρόγραφο':(i.text||'').slice(0,80);
   const fl=i.files?.length?` · 📎 ${i.files.length}`:'';
   const rm=i.remind?`<small style="color:${new Date(i.remind)<=new Date()?'var(--danger)':'var(--pri)'}">⏰ ${esc(fmtR(i.remind))}</small>`:'';
-  return `<button class="row" data-i="${esc(i.id)}">${ic}<div><b>${esc(i.title||'Χωρίς τίτλο')}</b><small>${esc(sub+fl)}</small>${rm}</div></button>`;
+  return `<button class="row" data-i="${esc(i.id)}">${ic}<div><b>${esc(i.title||'Χωρίς τίτλο')}</b><small>${showTopic?esc((topics.find(t=>t.id===i.topicId)?.name||'')+(sub+fl?' · ':'')):''}${esc(sub+fl)}</small>${rm}${(i.tags||[]).map(t=>`<span class="tg">#${esc(t)}</span>`).join('')}</div></button>`;
 }
 function bindRows(){
   for(const e of document.querySelectorAll('[data-i]'))e.onclick=()=>location.hash='#i/'+e.dataset.i;
@@ -301,6 +313,9 @@ function viewItem(id){
   h+=`<label for="f_text">${it.type==='note'?'Κείμενο':'Σημειώσεις'}</label><textarea id="f_text">${esc(it.text)}</textarea>
     <label>Αρχεία</label><div class="files" id="fls"></div><button type="button" class="btn2" id="addf" style="margin-top:8px">📎 Προσθήκη αρχείου</button>
     <label for="f_topic">Θέμα</label><select id="f_topic">${opts}</select>
+    <label for="f_tag">Tags</label><div class="chips" id="tagEd" style="margin-bottom:8px"></div>
+    <div class="pw"><input id="f_tag" list="tagList" placeholder="Γράψε tag και πάτα Προσθήκη" autocapitalize="off" enterkeyhint="done"><button type="button" class="btn2" id="tagAdd">Προσθήκη</button></div>
+    <datalist id="tagList">${allTags().map(t=>`<option value="${esc(t[0])}">`).join('')}</datalist>
     <label for="f_rem">Υπενθύμιση (ημερομηνία και ώρα)</label><div class="pw"><input id="f_rem" type="datetime-local" value="${esc(it.remind||'')}"><button type="button" class="btn2" id="remClr" aria-label="Χωρίς υπενθύμιση">✕</button></div>
     <button type="button" class="btn2" id="calB" style="margin-top:8px">📅 Να με ειδοποιήσει το κινητό (Google Ημερολόγιο)</button>
     ${isNew?'':`<p style="color:var(--mute);font-size:14px">Τελευταία αλλαγή: ${fmt(it.updated)}</p>`}
@@ -354,6 +369,13 @@ function viewItem(id){
         g.strokeStyle=erase?'#fff':col;g.lineWidth=(erase?wid*6:wid)*2.4*pr;g.beginPath();g.moveTo(last[0],last[1]);g.lineTo(p[0],p[1]);g.stroke();last=p}};
     pad.onpointerup=pad.onpointercancel=()=>{last=null};
     pad.isDirty=()=>dirty;}
+  let tags=[...(it.tags||[])];
+  const drawT=()=>{$('tagEd').innerHTML=tags.map((t,k)=>`<button type="button" class="chip" data-tr="${k}">#${esc(t)}<span class="x">✕</span></button>`).join('');
+    for(const b of $('tagEd').querySelectorAll('[data-tr]'))b.onclick=()=>{tags.splice(+b.dataset.tr,1);drawT()}};
+  const addT=()=>{for(const v of $('f_tag').value.split(/[,#]/)){const t=v.trim().replace(/\s+/g,' ').slice(0,30);if(t&&!tags.includes(t))tags.push(t)}$('f_tag').value='';drawT()};
+  $('tagAdd').onclick=addT;$('f_tag').onkeydown=e=>{if(e.key==='Enter'||e.key===','){e.preventDefault();addT()}};
+  $('f_tag').onchange=()=>{if(allTags().some(t=>t[0]===$('f_tag').value))addT()};
+  drawT();
   $('remClr').onclick=()=>{$('f_rem').value=''};
   $('calB').onclick=()=>{const v=$('f_rem').value;if(!v){toast('Βάλε πρώτα ημερομηνία και ώρα');$('f_rem').focus();return}
     const d0=new Date(v),d1=new Date(d0.getTime()+30*60000),f=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}00`;
@@ -363,7 +385,7 @@ function viewItem(id){
   $('ino').onclick=back;
   if(!isNew)$('idel').onclick=async()=>{if(!await ask('Διαγραφή',`Να διαγραφεί το «${it.title||'Χωρίς τίτλο'}»;`))return;await removeItem(it);back()};
   $('itf').onsubmit=async e=>{e.preventDefault();
-    it.title=$('f_title').value.trim();it.text=$('f_text').value;it.topicId=$('f_topic').value;it.remind=$('f_rem').value;
+    it.title=$('f_title').value.trim();it.text=$('f_text').value;it.topicId=$('f_topic').value;it.remind=$('f_rem').value;if($('f_tag').value.trim())addT();it.tags=tags;
     if(it.type==='pass'){it.user=$('f_user').value;it.pass=$('f_pass').value;it.url=$('f_url').value.trim()}
     for(const p of pending)if(photos.includes(p.id)){await savePhoto(p.id,p.bytes);thumbs.set(p.id,p.url)}
     for(const old of it.photos||[])if(!photos.includes(old))await del('ph',old);
@@ -395,8 +417,9 @@ async function shrink(file,max=1800){
 $('viewerX').onclick=()=>$('viewer').classList.add('hide');
 
 /* ---------- Μενού: αντίγραφο ασφαλείας, κωδικός, κλείδωμα ---------- */
+$('srchB').onclick=()=>{if(location.hash!=='#/')location.hash='#/';else render();setTimeout(()=>{$('q')?.focus()},60)};
 $('menuB').onclick=()=>{const d=$('dlg');
-  d.innerHTML=`<h2>Μενού</h2><div class="menu"><button id="mLock">🔒 Κλείδωμα τώρα</button><button id="mExp">⬇ Αντίγραφο ασφαλείας (λήψη αρχείου)</button><button id="mImp">⬆ Επαναφορά από αντίγραφο</button><button id="mPw">🔑 Αλλαγή κύριου κωδικού</button><button id="mUpd">🔄 Ενημέρωση εφαρμογής</button><button class="btn2" id="mNo">Κλείσιμο</button></div><p style="color:var(--mute);font-size:14px">Όλα αποθηκεύονται κρυπτογραφημένα μόνο σε αυτή τη συσκευή. Κάνε συχνά αντίγραφο ασφαλείας.<br>Έκδοση 6</p>`;
+  d.innerHTML=`<h2>Μενού</h2><div class="menu"><button id="mLock">🔒 Κλείδωμα τώρα</button><button id="mExp">⬇ Αντίγραφο ασφαλείας (λήψη αρχείου)</button><button id="mImp">⬆ Επαναφορά από αντίγραφο</button><button id="mPw">🔑 Αλλαγή κύριου κωδικού</button><button id="mUpd">🔄 Ενημέρωση εφαρμογής</button><button class="btn2" id="mNo">Κλείσιμο</button></div><p style="color:var(--mute);font-size:14px">Όλα αποθηκεύονται κρυπτογραφημένα μόνο σε αυτή τη συσκευή. Κάνε συχνά αντίγραφο ασφαλείας.<br>Έκδοση 7</p>`;
   d.showModal();$('mNo').onclick=()=>d.close();$('mLock').onclick=()=>{d.close();lock()};
   $('mExp').onclick=async()=>{d.close();await exportAll()};
   $('mImp').onclick=()=>{d.close();$('impIn').click()};
