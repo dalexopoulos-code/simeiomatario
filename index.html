@@ -321,11 +321,12 @@ $('viewerX').onclick=()=>$('viewer').classList.add('hide');
 
 /* ---------- Μενού: αντίγραφο ασφαλείας, κωδικός, κλείδωμα ---------- */
 $('menuB').onclick=()=>{const d=$('dlg');
-  d.innerHTML=`<h2>Μενού</h2><div class="menu"><button id="mLock">🔒 Κλείδωμα τώρα</button><button id="mExp">⬇ Αντίγραφο ασφαλείας (λήψη αρχείου)</button><button id="mImp">⬆ Επαναφορά από αντίγραφο</button><button id="mPw">🔑 Αλλαγή κύριου κωδικού</button><button class="btn2" id="mNo">Κλείσιμο</button></div><p style="color:var(--mute);font-size:14px">Όλα αποθηκεύονται κρυπτογραφημένα μόνο σε αυτή τη συσκευή. Κάνε συχνά αντίγραφο ασφαλείας.</p>`;
+  d.innerHTML=`<h2>Μενού</h2><div class="menu"><button id="mLock">🔒 Κλείδωμα τώρα</button><button id="mExp">⬇ Αντίγραφο ασφαλείας (λήψη αρχείου)</button><button id="mImp">⬆ Επαναφορά από αντίγραφο</button><button id="mPw">🔑 Αλλαγή κύριου κωδικού</button><button id="mUpd">🔄 Ενημέρωση εφαρμογής</button><button class="btn2" id="mNo">Κλείσιμο</button></div><p style="color:var(--mute);font-size:14px">Όλα αποθηκεύονται κρυπτογραφημένα μόνο σε αυτή τη συσκευή. Κάνε συχνά αντίγραφο ασφαλείας.<br>Έκδοση 4</p>`;
   d.showModal();$('mNo').onclick=()=>d.close();$('mLock').onclick=()=>{d.close();lock()};
   $('mExp').onclick=async()=>{d.close();await exportAll()};
   $('mImp').onclick=()=>{d.close();$('impIn').click()};
-  $('mPw').onclick=()=>{d.close();pwDlg()}};
+  $('mPw').onclick=()=>{d.close();pwDlg()};
+  $('mUpd').onclick=async()=>{d.close();toast('Ενημέρωση…');try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch{}location.reload()}};
 async function exportAll(){
   toast('Ετοιμάζεται…');
   const meta=await get('meta','v');const pack=o=>({iv:b64(o.iv),ct:b64(o.ct)});
@@ -368,7 +369,7 @@ function pwDlg(){const d=$('dlg');
 
 /* ---------- Εκκίνηση ---------- */
 if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 initLock();
 }
 </script>
