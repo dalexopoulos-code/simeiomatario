@@ -107,6 +107,7 @@ dialog h2{margin:0 0 8px;font-size:20px}
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" accept="image/*" multiple class="hide">
+<input type="file" id="camIn" accept="image/*" capture="environment" class="hide">
 <input type="file" id="impIn" accept=".json,application/json" class="hide">
 
 <script>
@@ -251,8 +252,8 @@ function viewTopic(id){
   $('title').textContent=t.name;$('backB').classList.remove('hide');$('backB').onclick=()=>location.hash='#/';
   $('editTopicB').classList.remove('hide');$('editTopicB').onclick=()=>topicDlg(t);
   $('fab').classList.remove('hide');
-  $('fab').onclick=()=>{const d=$('dlg');d.innerHTML=`<h2>Τι θέλεις να προσθέσεις;</h2><div class="menu"><button data-n="pass">🔑 Κωδικό</button><button data-n="photo">🖼 Φωτογραφίες</button><button data-n="note">✎ Σημείωση</button><button class="btn2" id="nno">Άκυρο</button></div>`;d.showModal();$('nno').onclick=()=>d.close();
-    for(const b of d.querySelectorAll('[data-n]'))b.onclick=()=>{d.close();newType=b.dataset.n;newTopic=id;location.hash='#new'}};
+  $('fab').onclick=()=>{const d=$('dlg');d.innerHTML=`<h2>Τι θέλεις να προσθέσεις;</h2><div class="menu"><button data-n="pass">🔑 Κωδικό</button><button data-n="cam">📷 Φωτογραφία με κάμερα</button><button data-n="photo">🖼 Φωτογραφίες από συλλογή</button><button data-n="note">✎ Σημείωση</button><button class="btn2" id="nno">Άκυρο</button></div>`;d.showModal();$('nno').onclick=()=>d.close();
+    for(const b of d.querySelectorAll('[data-n]'))b.onclick=()=>{d.close();const cam=b.dataset.n==='cam';newType=cam?'photo':b.dataset.n;newTopic=id;if(cam)$('camIn').click();location.hash='#new'}};
   const its=items.filter(i=>i.topicId===id).sort((a,b)=>b.updated-a.updated);
   $('main').innerHTML=its.length?`<div class="list">${its.map(rowHTML).join('')}</div>`:'<div class="empty">Κενό θέμα. Πάτα + για να προσθέσεις κωδικό, φωτογραφίες ή σημείωση.</div>';
   bindRows();
@@ -287,14 +288,14 @@ function viewItem(id){
   if($('gen'))$('gen').onclick=()=>{const cs='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?';const r=crypto.getRandomValues(new Uint32Array(16));$('f_pass').value=[...r].map(n=>cs[n%cs.length]).join('');$('f_pass').type='text';toast('Δημιουργήθηκε νέος κωδικός')};
   let photos=[...(it.photos||[])];
   const drawPh=()=>{if(!$('phs'))return;
-    $('phs').innerHTML=photos.map((p,k)=>`<figure><img data-ph="${esc(p)}" alt=""><button type="button" class="x" data-rm="${k}" aria-label="Αφαίρεση">✕</button></figure>`).join('')+`<button type="button" class="addph" id="addph">+ Προσθήκη<br>φωτογραφίας</button>`;
+    $('phs').innerHTML=photos.map((p,k)=>`<figure><img data-ph="${esc(p)}" alt=""><button type="button" class="x" data-rm="${k}" aria-label="Αφαίρεση">✕</button></figure>`).join('')+`<button type="button" class="addph" id="camph">📷<br>Κάμερα</button><button type="button" class="addph" id="addph">🖼<br>Από συλλογή</button>`;
     for(const im of $('phs').querySelectorAll('[data-ph]')){const pid=im.dataset.ph;const pend=pending.find(p=>p.id===pid);
       if(pend)im.src=pend.url;else photoURL(pid).then(u=>im.src=u);
       im.onclick=()=>{$('viewerImg').src=im.src;$('viewer').classList.remove('hide')}}
     for(const b of $('phs').querySelectorAll('[data-rm]'))b.onclick=()=>{photos.splice(+b.dataset.rm,1);drawPh()};
-    $('addph').onclick=()=>$('fileIn').click();
+    $('addph').onclick=()=>$('fileIn').click();$('camph').onclick=()=>$('camIn').click();
   };
-  $('fileIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';toast('Επεξεργασία…');
+  $('fileIn').onchange=$('camIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';toast('Επεξεργασία…');
     for(const f of fs){try{const bytes=await shrink(f);const pid=uid();pending.push({id:pid,bytes,url:URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}))});photos.push(pid)}catch{toast('Μία φωτογραφία δεν διαβάστηκε')}}
     drawPh()};
   drawPh();
